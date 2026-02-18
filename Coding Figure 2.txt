@@ -1,0 +1,24 @@
+https://sankeymatic.com/build/
+
+
+// --- 节点颜色定义：符合顶级期刊的冷色调与高对比度 ---
+:Waste Feedstock #808080
+:WtE Plant (Integrated) #546E7A
+:Electricity (High-grade) #FFB300
+:Thermal-driven Cooling Service #039BE5
+:Rejected Heat & Conversion Losses #BDBDBD
+:AIDC Service Fulfillment #263238
+
+// --- 逻辑：一次能量账本 (Energy Basis Only) ---
+
+// 1. 输入端
+Waste Feedstock [100] WtE Plant (Integrated)
+
+// 2. 厂内转化与分配
+WtE Plant (Integrated) [25] Electricity (High-grade)
+WtE Plant (Integrated) [60] Thermal-driven Cooling Service
+WtE Plant (Integrated) [15] Rejected Heat & Conversion Losses
+
+// 3. 终端服务交付 (体现对 AIDC 的有用功，避免误读为效率)
+Electricity (High-grade) [25] AIDC Service Fulfillment
+Thermal-driven Cooling Service [60] AIDC Service Fulfillment

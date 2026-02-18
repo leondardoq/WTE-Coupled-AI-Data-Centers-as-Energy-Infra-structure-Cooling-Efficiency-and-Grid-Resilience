@@ -1,0 +1,106 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, shapes.multipart, backgrounds, fit, intersections}
+
+\begin{document}
+
+\begin{tikzpicture}[
+    node distance=4.5cm and 6cm,
+    % 标题居中，内容左对齐的复合方框
+    block/.style={
+        rectangle split, rectangle split parts=2,
+        draw, thick, fill=white, text width=5cm,
+        rectangle split part align={center, left}, 
+        font=\small, minimum height=2.8cm
+    },
+    external/.style={rectangle, draw, thick, fill=white, text width=3.8cm, align=center, minimum height=1.5cm, font=\small},
+    baseline/.style={rectangle, draw, thick, dashed, text width=4.5cm, align=center, minimum height=1.5cm, font=\small},
+    arrow/.style={-{Stealth[scale=1.2]}, thick},
+    dashedarrow/.style={-{Stealth[scale=1.2]}, thick, dashed},
+    label_style/.style={font=\footnotesize, align=center}
+]
+
+% --- 1. Nodes Positioning (2x2 Matrix) ---
+
+\node[block] (wte) {
+    \centering \textbf{WtE Plant}
+    \nodepart{second}
+    Inputs: Waste feedstock \\
+    Outputs: Electricity $E^{wte}$, \\ \hspace{1.3cm} Recoverable heat $Q^{wte}$
+};
+
+\node[external, above=of wte] (grid) {\textbf{Power Grid} \\ Electricity price $p^e$};
+
+\node[block, right=of grid] (aidc) {
+    \centering \textbf{AIDC Campus}
+    \nodepart{second}
+    IT load: $P_{IT}=\rho P_{IT}^{max}$ \\
+    Cooling req: $Q_{req}=\gamma P_{IT}$ \\
+    Output: AI Compute $\mathcal{K}$
+};
+
+\node[block, right=of wte] (coupling) {
+    \centering \textbf{Coupling Link}
+    \nodepart{second}
+    $\bullet$ Thermal delivery: $\eta_{tr}(L)$ \\
+    $\bullet$ Absorption cooling: $COP_a$ \\
+    $\bullet$ Parasitics: $W_{par}(L)$
+};
+
+\node[baseline, right=3.5cm of aidc] (baseline) {\textbf{Mechanical Cooling} \\ (Standalone Baseline) \\ $COP_m$};
+
+% --- 2. 定义系统边界 (Integrated System Boundary) ---
+\begin{scope}[on background layer]
+    \node[fill=blue!2, rounded corners=15pt, fit=(grid) (wte) (aidc) (coupling), inner sep=35pt, draw=blue!15, dashed, thick] (boundary) {};
+    \node[anchor=north east, font=\sffamily\bfseries\footnotesize, color=blue!30] at (boundary.north east) {INTEGRATED SYSTEM BOUNDARY};
+\end{scope}
+
+% --- 3. Arrows with Intersection Bridge (线条跨越桥) ---
+
+% Waste Input
+\draw[arrow] ($(wte.west)-(2.5,0)$) -- (wte.west) 
+    node[pos=0, left, font=\small] {$W, LHV$};
+
+% 路径命名以计算交点
+\path[name path=par_line] (grid.south) -- ([xshift=-15pt]coupling.north);
+\path[name path=wte_line] ([xshift=15pt]wte.north) -- ([xshift=5pt]aidc.south);
+\path[name intersections={of=par_line and wte_line, by=inter}];
+
+% A) DIRECT POWER: WtE to AIDC (指向下边中心)
+\draw[arrow, color=orange!80!black] ([xshift=15pt]wte.north) -- ([xshift=5pt]aidc.south) 
+    node[pos=0.15, right, font=\footnotesize] {$E^{wte}$ (On-site Supply)};
+
+% B) HEAT FLOW: WtE to Coupling
+\draw[arrow] (wte.east) -- (coupling.west) 
+    node[midway, above, font=\footnotesize] {$Q^{wte}$};
+
+% C) COOLING FLOW: Coupling to AIDC
+\draw[arrow, color=blue!80] ([xshift=-15pt]coupling.north) -- ([xshift=-5pt]aidc.south) 
+    node[midway, left=2pt, label_style, color=blue!90!black] {$Q_{cool}(L)$};
+
+% D) GRID to AIDC
+\draw[arrow] (grid.east) -- (aidc.west) 
+    node[midway, above, font=\footnotesize] {$E^{grid}$};
+
+% E) GRID to Coupling & Sync (公共起点)
+\draw[dashed, color=gray!60, thin] (grid.south) -- (wte.north)
+    node[midway, fill=blue!2, font=\tiny, inner sep=1pt, rotate=90] {Grid-Sync};
+
+\draw[arrow, color=gray!80] (grid.south) -- ([xshift=-15pt]coupling.north) 
+    node[midway, left=2pt, font=\footnotesize] {$W_{par}(L)$};
+
+% F) Baseline Path
+\draw[dashedarrow] (aidc.east) -- (baseline.west) 
+    node[midway, above=3pt, font=\footnotesize, text width=4cm, align=center] {Standalone Power \\ $= Q_{req}/COP_m$};
+
+% --- 4. Boundary Statement & Note ---
+
+\node[draw, font=\footnotesize, fill=yellow!5, below=1.8cm of wte.south west, anchor=north west, text width=9.5cm] {
+    \textbf{Accounting boundary:} \\
+    The figure tracks energy-service flows (electricity, heat, cooling) between facility nodes. Equipment-level internals are abstracted to maintain systemic focus.
+};
+
+\node[font=\footnotesize, gray, below=0.5cm of baseline.south] {Dashed lines = counterfactual standalone benchmark};
+
+\end{tikzpicture}
+\end{document}
